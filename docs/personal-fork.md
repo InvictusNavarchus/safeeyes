@@ -28,6 +28,31 @@ By default, `git fetch` and `git pull` follow the current branch's tracking remo
 
 Keep personal commits off `master`. Preserve integration history by merging upstream into `personal`. Rebasing a growing stack of personal commits can replay conflicts at multiple commits and rewrites published history. A merge retains the previous integration as an ancestor, giving Git a more recent common base on subsequent updates.
 
+## Personal versioning and tags
+
+The fork uses independent [Semantic Versioning](https://semver.org/) with annotated Git tags named `personal/vMAJOR.MINOR.PATCH`. Start with `personal/v0.1.0` for the first meaningful, tested personal customization. Move to `personal/v1.0.0` when the personal workflow is sufficiently stable.
+
+| Version increment | Personal fork changes |
+| --- | --- |
+| Major | Breaking changes to established behavior or configuration once the fork is stable |
+| Minor | New features and enhancements |
+| Patch | Bug fixes and maintenance updates |
+
+During initial development (`0.y.z`), behavior and configuration may still evolve between minor versions. Choose version increments according to the impact on the personal fork, including when integrating upstream changes. Upstream updates are selective and may be skipped when they offer little benefit to the personal workflow.
+
+Preserve upstream release tags such as `v3.7.0` and retain upstream application version metadata, including the version in `pyproject.toml`. The personal tag records the fork's own version independently of its upstream baseline. Git history records which upstream changes have been integrated. The `personal/` prefix prevents collisions between personal and upstream tags, which share the same Git tag namespace across branches.
+
+Tag committed, verified milestones after meaningful customizations or upstream integrations, or before a substantial change when the current version is worth preserving as a rollback point. Routine commits, documentation updates, and experimental work generally need no tag. Publish selected personal tags to `origin` so known-good revisions are accessible from another checkout.
+
+After verifying the commit at the tip of `personal` is ready for the first milestone, create and publish the tag.
+
+```bash
+git tag -a personal/v0.1.0 personal -m "First stable personal milestone"
+git push origin refs/tags/personal/v0.1.0
+```
+
+Push specific tags to avoid publishing all fetched upstream tags via `git push --tags`. Keep published tag references stable. GitHub Releases, public packages, and binary distribution are unnecessary for the fork's personal-use goals. The inherited release workflow is intended for upstream releases and should remain separate from personal tagging.
+
 ## Designing customizations
 
 Choose the simplest extension mechanism that satisfies the actual requirements.
