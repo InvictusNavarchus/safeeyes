@@ -1,0 +1,143 @@
+# Personal fork maintenance
+
+The personal fork exists to adapt Safe Eyes to individual needs while continuing to benefit from upstream bug fixes, patches, and new features. Keeping the differences small and well documented reduces the effort required for future updates.
+
+## Repository and branches
+
+| Remote | Repository | Purpose |
+| --- | --- | --- |
+| `upstream` | [slgobinath/safeeyes](https://github.com/slgobinath/safeeyes) | Original project |
+| `origin` | [InvictusNavarchus/safeeyes](https://github.com/InvictusNavarchus/safeeyes) | Personal fork |
+
+| Branch | Purpose | Tracking branch |
+| --- | --- | --- |
+| `master` | Clean mirror of upstream development | `upstream/master` |
+| `personal` | Customized, daily-use version | `origin/personal` |
+| `feature/*` | Optional temporary branches for substantial customizations | Corresponding branch on `origin`, if published |
+| `sync/*` | Temporary branches for integrating and testing upstream updates | Optional |
+
+The mirror and personal branches have already been set up. Maintain the following repository-local Git configuration when setting up another checkout.
+
+```bash
+git config --local remote.pushDefault origin
+git branch --set-upstream-to=upstream/master master
+git branch --set-upstream-to=origin/personal personal
+```
+
+By default, `git fetch` and `git pull` follow the current branch's tracking remote. They use `upstream` on `master` and `origin` on `personal`. `git push` defaults to `origin`, assuming the usual `push.default=simple` configuration. Fetch upstream explicitly when planning an update from `personal`.
+
+Keep personal commits off `master`. Preserve integration history by merging upstream into `personal`. Rebasing a growing stack of personal commits can replay conflicts at multiple commits and rewrites published history. A merge retains the previous integration as an ancestor, giving Git a more recent common base on subsequent updates.
+
+## Designing customizations
+
+Choose the simplest extension mechanism that satisfies the actual requirements.
+
+| Approach | Relative risk of Git merge conflicts |
+| --- | --- |
+| Existing application settings | None |
+| User CSS overrides | None |
+| Independent user plugins | None |
+| New, isolated Python modules with small integration points | Low |
+| Changes to upstream application functions | Moderate |
+| Rewriting or extensively refactoring upstream components | High |
+
+Settings, CSS, and plugins can still encounter runtime compatibility problems after an upgrade. Keep them backed up or versioned separately when they live outside the fork.
+
+### Safe Eyes extension mechanisms
+
+Safe Eyes uses `$XDG_CONFIG_HOME/safeeyes`, defaulting to `~/.config/safeeyes`, as its user configuration directory.
+
+- Settings are stored in `safeeyes.json` under that directory. Prefer user settings over changes to bundled defaults where appropriate.
+- A custom stylesheet can be placed at `style/safeeyes_custom_style.css`. Safe Eyes loads it at a higher GTK style-provider priority than the bundled stylesheet. See [utility.py](../safeeyes/utility.py) and [safeeyes.py](../safeeyes/safeeyes.py).
+- User plugins live under `plugins/` in the configuration directory. Each plugin needs a unique ID and its own `plugin.py` and `config.json`. Bundled plugins take precedence over user plugins with the same ID. See [plugin_manager.py](../safeeyes/plugin_manager.py) and the [upstream plugin repository](https://github.com/slgobinath/safeeyes-plugins).
+- The plugin manager exposes lifecycle callbacks such as `on_pre_break`, `on_start_break`, `on_stop_break`, `on_countdown`, and `update_next_break`. It also supports break-screen widgets through `get_widget_title` and `get_widget_content`. Verify the current interface as needed.
+
+When a change requires modifying core behavior, consider placing substantial personal logic in its own module and calling it through a small change to the relevant upstream code. For example, a custom scheduling policy could live in a dedicated module with a narrow integration point in `core.py`. Introduce modules only when the implementation benefits from that separation.
+
+Historically, `safeeyes.py`, `utility.py`, `ui/settings_dialog.py`, and `ui/break_screen.py` within the `safeeyes/` package have received recurring upstream changes. Be particularly careful around the break lifecycle, native display integration, keyboard handling, configuration migrations, and plugin loading. Release `v3.7.0`, for example, includes an X11 keyboard-release fix that a rewritten break screen would need to preserve.
+
+## Preparing for conflicts
+
+Keep one reason for change per commit. Document the purpose of personal behavior and its upstream integration points. Avoid broad formatting changes, unnecessary renames, and unrelated dependency upgrades while implementing features. If upstream later provides equivalent functionality, consider retiring the corresponding personal patch.
+
+Enable Git's recorded conflict resolution locally to help with repeated conflicts.
+
+```bash
+git config --local rerere.enabled true
+git config --local rerere.autoupdate false
+```
+
+Git can reuse a previous resolution when it encounters the same conflict. Leaving automatic staging disabled allows each reused resolution to be inspected. The `zdiff3` conflict style, already configured on the development machine, includes the common ancestor in conflict markers to help identify the intent of each side. Set it locally on another machine if desired.
+
+```bash
+git config --local merge.conflictStyle zdiff3
+```
+
+Resolve conflicts by understanding both versions and the common ancestor. Preserve relevant upstream changes, adapt personal behavior to the new implementation, and review automatic resolutions. Avoid blanket acceptance of either side. See the [Git rerere documentation](https://git-scm.com/docs/git-rerere) and [Git merge documentation](https://git-scm.com/docs/git-merge).
+
+## Integrating an upstream release
+
+Prefer stable upstream releases for the daily-use version. Consider unreleased changes when a specific fix or feature justifies the extra testing. Start with a clean working tree and committed personal changes.
+
+### 1. Fetch and update the clean mirror
+
+```bash
+git fetch upstream --tags
+git switch master
+git merge --ff-only upstream/master
+git push origin master
+```
+
+The fast-forward requirement prevents an accidental merge into the clean mirror. Investigate any divergence before proceeding.
+
+### 2. Select an update and preview conflicts
+
+Set `release_tag` to the chosen upstream release tag (replace `vX.Y.Z` with a real tag from upstream).
+
+```bash
+release_tag=vX.Y.Z
+git log --oneline "personal..$release_tag"
+git merge-tree --write-tree --name-only personal "$release_tag"
+```
+
+`git merge-tree` previews the merge without changing the working tree or index. Exit status 0 indicates a clean merge, 1 indicates conflicts, and other values indicate errors. A clean merge can still introduce behavior changes that require testing. See the [Git merge-tree documentation](https://git-scm.com/docs/git-merge-tree).
+
+### 3. Merge on a temporary integration branch
+
+```bash
+git switch personal
+git switch -c "sync/$release_tag"
+git merge --no-ff --no-commit "$release_tag"
+```
+
+Resolve conflicts and stage the resolved files explicitly. If the update needs to be abandoned during the merge, run `git merge --abort`.
+
+### 4. Review and verify
+
+Once the merge is staged, compare the proposed version with the upstream release and check for unresolved problems.
+
+```bash
+git status
+git diff --cached "$release_tag"
+git diff --cached --check
+```
+
+The diff against the release shows the differences that the personal version would retain. Review it against the customization record below. An ordinary Git merge cannot detect semantic conflicts, such as an upstream scheduling change that invalidates a personal postponement policy without touching the same lines.
+
+Run the existing pytest suite under `safeeyes/tests/` after installing the appropriate development and system dependencies. Follow the [upstream development instructions](../README.md#local-development) and relevant CI workflows for linting and type checking. Exercise affected application behavior manually when appropriate, including the relevant X11 or Wayland environment. Personal regression tests should cover meaningful changes that upstream tests do not exercise.
+
+### 5. Promote the verified integration
+
+Commit the completed merge on the synchronization branch with an explanation of any non-obvious conflict resolutions or retired personal patches. Then promote the verified result.
+
+```bash
+git switch personal
+git merge --ff-only "sync/$release_tag"
+git push origin personal
+```
+
+If `personal` has advanced during testing, reconcile those changes and verify the resulting integration before promoting it. The temporary branch can be deleted after promotion when it is no longer needed.
+
+## Customization record
+
+The fork started at upstream `v3.7.0`. As meaningful personal customizations are added, record their purpose, implementation location, upstream integration points, and relevant tests or manual verification steps here. During synchronization, check each entry for compatibility with the new upstream version and whether upstream has made the personal change unnecessary.
