@@ -146,7 +146,10 @@ class TestBreakQueue:
         return bq
 
     def get_bq_full(
-        self, monkeypatch: pytest.MonkeyPatch, random_seed: typing.Optional[int] = None
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        random_seed: typing.Optional[int] = None,
+        ctx: typing.Optional[context.Context] = None,
     ) -> model.BreakQueue:
         if random_seed is not None:
             random.seed(random_seed)
@@ -177,7 +180,7 @@ class TestBreakQueue:
             system_config={},
         )
 
-        bq = model.BreakQueue.create(config, self.get_context())
+        bq = model.BreakQueue.create(config, self.get_context() if ctx is None else ctx)
 
         assert bq is not None
 
@@ -207,6 +210,7 @@ class TestBreakQueue:
             system_config={},
         )
         ctx = self.get_context()
+        ctx.session["break"] = "long break"
 
         bq = model.BreakQueue.create(config, ctx)
         assert bq is not None
@@ -357,6 +361,35 @@ class TestBreakQueue:
 
         assert not bq.is_empty(model.BreakType.LONG_BREAK)
         assert not bq.is_empty(model.BreakType.SHORT_BREAK)
+
+    @pytest.mark.parametrize("saved_break", ["break 3", "long break 2"])
+    @pytest.mark.parametrize("random_seed", [None, 5])
+    def test_restore_saved_break(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        saved_break: str,
+        random_seed: typing.Optional[int],
+    ) -> None:
+        ctx = self.get_context()
+        ctx.session["break"] = "translated!: " + saved_break
+
+        bq = self.get_bq_full(monkeypatch, random_seed, ctx)
+
+        assert bq.get_break().name == "translated!: " + saved_break
+        assert ctx.session["break"] == bq.get_break().name
+        assert bq.get_break().time == 15
+        if random_seed is None:
+            expected_next = "break 4" if saved_break == "break 3" else "break 1"
+            assert bq.next().name == "translated!: " + expected_next
+
+    def test_restore_removed_break(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        ctx = self.get_context()
+        ctx.session["break"] = "removed exercise"
+
+        bq = self.get_bq_full(monkeypatch, ctx=ctx)
+
+        assert bq.get_break().name == "translated!: break 1"
+        assert ctx.session["break"] == bq.get_break().name
 
     def test_full_repeat_get_break_no_change(
         self, monkeypatch: pytest.MonkeyPatch

@@ -237,3 +237,8 @@ The Notification plugin requests a popup timeout equal to **Time to prepare for 
 - `safeeyes/plugins/notification/plugin.py` configures the popup timeout and action and dismisses obsolete warnings as the break lifecycle advances.
 - `safeeyes/context.py` exposes a request for the pending break from the notification's main-loop callback. `safeeyes/core.py` wakes the existing preparation timer through the normal break-start path, including the configured plugin checks.
 - Regression tests cover early starts, expiry, cancellation and stale notification actions. On KDE Plasma, verify that a warning configured for 60 seconds stays visible and can start the scheduled break early.
+
+### Remember break activity between restarts
+
+- `safeeyes/model.py` restores the pending exercise by its saved name before initializing a fresh break sequence. Removed exercises fall back to the regular schedule. Break timing starts fresh, with a restored long break due by the next short break when short breaks are enabled.
+- Regression tests in `safeeyes/tests/test_model.py` cover restoring short and long exercises, randomized order, and unavailable exercises.

@@ -170,17 +170,27 @@ class BreakQueue:
         self.__short_queue = short_queue
         self.__long_queue = long_queue
 
-        # load first break
-        self.__set_next_break()
+        if not self.__restore_break(context.session.get("break")):
+            self.__set_next_break()
 
-        # Restore the last break from session
-        last_break = context.session.get("break")
-        if last_break is not None:
-            current_break = self.get_break()
-            if last_break != current_break.name:
-                brk = self.next()
-                while brk != current_break and brk.name != last_break:
-                    brk = self.next()
+    def __restore_break(self, name: typing.Optional[str]) -> bool:
+        """Resume the saved exercise in the newly initialized queues."""
+        for index, break_obj in enumerate(self.__short_queue or []):
+            if break_obj.name == name:
+                self.__current_short = index
+                self.__current_break = self.__next_short()
+                return True
+
+        for index, break_obj in enumerate(self.__long_queue or []):
+            if break_obj.name == name:
+                self.__current_long = index
+                if self.__short_queue:
+                    # A pending long break should be due by the next short break.
+                    break_obj.time = min(break_obj.time, self.__short_queue[0].time)
+                self.__current_break = self.__next_long()
+                return True
+
+        return False
 
     def get_break(self) -> Break:
         return self.__current_break
