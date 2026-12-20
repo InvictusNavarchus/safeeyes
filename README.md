@@ -1,6 +1,22 @@
 <img src="https://raw.githubusercontent.com/slgobinath/safeeyes/master/safeeyes/platform/icons/hicolor/64x64/apps/io.github.slgobinath.SafeEyes.png" align="left">
 
-# Safe Eyes
+# Safe Eyes (Personal Fork)
+
+This is my personal fork of [Safe Eyes](https://github.com/slgobinath/safeeyes), a break reminder application designed to help reduce eye strain, originally created by Gobinath Loganathan and developed by its contributors.
+
+I'm adapting Safe Eyes to my own daily routine while continuing to incorporate fixes and improvements from upstream. I maintain this fork primarily for my personal use and have no plans for a wider release or separate packaged distribution. I've made the repository public so anyone interested can explore the changes, clone the fork, and adapt it to their own needs.
+
+The customized version lives on the `personal` branch, while `master` mirrors the original project. Use the following command to clone the customized version.
+
+```bash
+git clone --branch personal https://github.com/InvictusNavarchus/safeeyes.git
+```
+
+The [personal fork maintenance guide](docs/personal-fork.md) describes how I maintain compatibility with upstream.
+
+## Upstream Safe Eyes
+
+The badges, package sources, and project information below refer to the original Safe Eyes project. For official releases and general Safe Eyes information, visit the [upstream repository](https://github.com/slgobinath/safeeyes).
 
 [![Release](https://img.shields.io/github/v/release/slgobinath/safeeyes)](https://github.com/slgobinath/safeeyes/releases)
 [![PyPI version](https://badge.fury.io/py/safeeyes.svg)](https://badge.fury.io/py/safeeyes)
@@ -42,6 +58,8 @@ Application Options:
 ```
 
 ## Installation guide
+
+The packaged installation options below provide upstream Safe Eyes. To use this personal fork, clone the `personal` branch as shown above, install the dependencies listed under **Other Linux & Run from source**, and run `python3 -m safeeyes` from the cloned directory.
 
 Safe Eyes is available on the official repositories of many popular the distributions.
 
@@ -229,6 +247,8 @@ It is also possible to use dependency groups to install the needed dependencies.
 The available dependency groups can be found in the `pyproject.toml` file.
 
 ## How to Release?
+
+The following is the original project's release process, retained for reference. Upstream synchronization for this fork is described in the [personal fork maintenance guide](docs/personal-fork.md).
 
 0. Run `update-po.sh` to generate new translation files (which will be eventually updated by translators). Commit and push the changes to the master branch.
 1. Checkout the latest commits from the `master` branch
