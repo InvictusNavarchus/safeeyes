@@ -67,7 +67,7 @@ uv tool list
 safeeyes --version
 ```
 
-For a committed build, record the installed Git revision for reference. The displayed application version follows upstream metadata, as described in [personal versioning and tags](#personal-versioning-and-tags).
+For an installed build, `safeeyes --version` and the About dialog show the personal version captured during packaging, along with the upstream application version. Compare the installed revision with the checkout to verify the installation.
 
 Start Safe Eyes with `safeeyes` or from the application launcher. The application registers its desktop entries and icons when launched. Open Settings and verify that **Enable long breaks** is available in the **Long Breaks** section. Confirm that disabling it leaves only short breaks scheduled.
 
@@ -95,6 +95,8 @@ The fork uses independent [Semantic Versioning](https://semver.org/) with annota
 During initial development (`0.y.z`), behavior and configuration may still evolve between minor versions. Choose version increments according to the impact on the personal fork, including when integrating upstream changes. Upstream updates are selective and may be skipped when they offer little benefit to the personal workflow.
 
 Preserve upstream release tags such as `v3.7.0` and retain upstream application version metadata, including the version in `pyproject.toml`. The personal tag records the fork's own version independently of its upstream baseline. Git history records which upstream changes have been integrated. The `personal/` prefix prevents collisions between personal and upstream tags, which share the same Git tag namespace across branches.
+
+The build captures `git describe --tags --match 'personal/v*' --dirty` in the installed package. A build at a personal tag displays its version, an untagged commit includes the commit count and abbreviated hash, and tracked changes add `-dirty`. Builds without Git or a reachable personal tag display the upstream version. Reinstall after changing the checkout or creating a personal tag to update the displayed version.
 
 Tag committed, verified milestones after meaningful customizations or upstream integrations, or before a substantial change when the current version is worth preserving as a rollback point. Routine commits, documentation updates, and experimental work generally need no tag. Publish selected personal tags to `origin` so known-good revisions are accessible from another checkout.
 
@@ -220,6 +222,12 @@ If `personal` has advanced during testing, reconcile those changes and verify th
 ## Customization record
 
 The fork started at upstream `v3.7.0`. As meaningful personal customizations are added, record their purpose, implementation location, upstream integration points, and relevant tests or manual verification steps here. During synchronization, check each entry for compatibility with the new upstream version and whether upstream has made the personal change unnecessary.
+
+### Installed personal version
+
+- `setup.py` embeds the personal Git description in the built package.
+- `safeeyes/safeeyes.py` uses the embedded description for About and `--version`, with the upstream version available to plugins through their existing context.
+- Verify a local installation against `git describe --tags --match 'personal/v*' --dirty` and check both version displays.
 
 ### Optional long breaks
 

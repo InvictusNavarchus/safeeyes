@@ -14,6 +14,8 @@ git clone --branch personal https://github.com/InvictusNavarchus/safeeyes.git
 
 For daily use, follow the [personal fork installation guide](docs/personal-fork.md#building-and-installing-the-personal-fork). The [maintenance guide](docs/personal-fork.md) also describes how I maintain compatibility with upstream.
 
+The About dialog and `safeeyes --version` show the installed personal Git version and its upstream baseline.
+
 To use only short breaks, turn off **Enable long breaks** in the **Long Breaks** section of Settings and apply the change. You can turn long breaks back on later with your configured exercises intact.
 
 ## Upstream Safe Eyes

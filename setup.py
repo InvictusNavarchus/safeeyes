@@ -2,12 +2,38 @@
 
 
 from pathlib import Path
+import subprocess
 from setuptools import Command, setup
 from setuptools.command.build import build as OriginalBuildCommand
 
 
 class BuildCommand(OriginalBuildCommand):
     sub_commands = [("build_mo", None), *OriginalBuildCommand.sub_commands]
+
+    def run(self):
+        super().run()
+
+        # Embed the installed revision in the wheel, without changing the source tree.
+        version_file = Path(self.build_lib) / "safeeyes/_personal_version.txt"
+        version_file.unlink(missing_ok=True)
+        project_dir = Path(__file__).resolve().parent
+        if not (project_dir / ".git").exists():
+            return
+
+        try:
+            result = subprocess.run(
+                ["git", "describe", "--tags", "--match", "personal/v*", "--dirty"],
+                cwd=project_dir,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+        except (OSError, subprocess.CalledProcessError):
+            return
+
+        version_file.write_text(
+            result.stdout.strip().removeprefix("personal/v") + "\n", encoding="utf-8"
+        )
 
 
 class BuildMoSubCommand(Command):

@@ -82,6 +82,18 @@ def _safeeyes_version() -> str:
 SAFE_EYES_VERSION = _safeeyes_version()
 
 
+def _display_version(upstream_version: str) -> str:
+    version_file = Path(__file__).with_name("_personal_version.txt")
+    if version_file.is_file():
+        personal_version = version_file.read_text(encoding="utf-8").strip()
+        if personal_version:
+            return f"{personal_version}\nBased on upstream {upstream_version}"
+    return upstream_version
+
+
+SAFE_EYES_DISPLAY_VERSION = _display_version(SAFE_EYES_VERSION)
+
+
 class SafeEyes(Gtk.Application):
     """This class represents a runnable Safe Eyes instance."""
 
@@ -197,7 +209,7 @@ class SafeEyes(Gtk.Application):
         utility.cleanup_old_user_stylesheet()
 
         if options.contains("version"):
-            print(f"Safe Eyes {SAFE_EYES_VERSION}")
+            print(f"Safe Eyes {SAFE_EYES_DISPLAY_VERSION}")
             return 0  # exit
 
         # needed for calling is_remote
@@ -436,7 +448,7 @@ class SafeEyes(Gtk.Application):
         dialog.
         """
         logging.info("Show About dialog")
-        about_dialog = AboutDialog(self, SAFE_EYES_VERSION)
+        about_dialog = AboutDialog(self, SAFE_EYES_DISPLAY_VERSION)
 
         if activation_token is not None:
             about_dialog.set_startup_id(activation_token)
