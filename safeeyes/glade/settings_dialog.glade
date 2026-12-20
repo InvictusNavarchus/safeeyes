@@ -223,6 +223,29 @@
                                     <property name="spacing">15</property>
                                     <property name="homogeneous">1</property>
                                     <child>
+                                      <object class="GtkBox" id="box_long_breaks_enabled">
+                                        <property name="visible">1</property>
+                                        <property name="spacing">5</property>
+                                        <property name="homogeneous">1</property>
+                                        <child>
+                                          <object class="GtkLabel" id="lbl_long_breaks_enabled">
+                                            <property name="visible">1</property>
+                                            <property name="halign">start</property>
+                                            <property name="label" translatable="yes">Enable long breaks</property>
+                                          </object>
+                                        </child>
+                                        <child>
+                                          <object class="GtkSwitch" id="switch_long_breaks_enabled">
+                                            <property name="visible">1</property>
+                                            <property name="can-focus">1</property>
+                                            <property name="halign">end</property>
+                                            <property name="valign">center</property>
+                                            <signal name="notify::active" handler="on_switch_long_breaks_enabled_activated" swapped="no"/>
+                                          </object>
+                                        </child>
+                                      </object>
+                                    </child>
+                                    <child>
                                       <object class="GtkInfoBar" id="info_bar_long_break">
                                         <property name="visible">0</property>
                                         <property name="show-close-button">1</property>
@@ -254,7 +277,7 @@
                                       </object>
                                     </child>
                                     <child>
-                                      <object class="GtkBox" id="box8">
+                                      <object class="GtkBox" id="box_long_break_interval">
                                         <property name="visible">1</property>
                                         <property name="spacing">5</property>
                                         <property name="homogeneous">1</property>
@@ -285,7 +308,7 @@
                                       </object>
                                     </child>
                                     <child>
-                                      <object class="GtkBox" id="box3">
+                                      <object class="GtkBox" id="box_long_break_duration">
                                         <property name="visible">1</property>
                                         <property name="spacing">5</property>
                                         <property name="homogeneous">1</property>

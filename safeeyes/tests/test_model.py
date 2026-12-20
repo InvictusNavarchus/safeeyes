@@ -189,6 +189,41 @@ class TestBreakQueue:
         assert not bq.is_empty(model.BreakType.SHORT_BREAK)
         assert bq.is_empty(model.BreakType.LONG_BREAK)
 
+    def test_disable_and_reenable_long_breaks(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(model, "_", lambda message: message, raising=False)
+        config = configuration.Config(
+            user_config={
+                "short_breaks": [{"name": "short break"}],
+                "long_breaks": [{"name": "long break"}],
+                "long_breaks_enabled": False,
+                "short_break_interval": 15,
+                "long_break_interval": 30,
+                "long_break_duration": 60,
+                "short_break_duration": 15,
+                "random_order": False,
+            },
+            system_config={},
+        )
+        ctx = self.get_context()
+
+        bq = model.BreakQueue.create(config, ctx)
+        assert bq is not None
+        assert bq.is_empty(model.BreakType.LONG_BREAK)
+        assert bq.get_break_with_type(model.BreakType.LONG_BREAK) is None
+        for _ in range(4):
+            assert bq.next().is_short_break()
+
+        assert config.get("long_breaks") == [{"name": "long break"}]
+        config.set("long_breaks_enabled", True)
+
+        bq = model.BreakQueue.create(config, ctx)
+        assert bq is not None
+        assert not bq.is_empty(model.BreakType.LONG_BREAK)
+        assert bq.get_break().is_short_break()
+        assert bq.next().name == "long break"
+
     def test_only_short_repeat_get_break_no_change(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:

@@ -141,3 +141,12 @@ If `personal` has advanced during testing, reconcile those changes and verify th
 ## Customization record
 
 The fork started at upstream `v3.7.0`. As meaningful personal customizations are added, record their purpose, implementation location, upstream integration points, and relevant tests or manual verification steps here. During synchronization, check each entry for compatibility with the new upstream version and whether upstream has made the personal change unnecessary.
+
+### Optional long breaks
+
+The `long_breaks_enabled` setting defaults to `true`, including for older configurations that lack the key. Turning it off in Settings disables the long-break queue without deleting the configured exercises. The interval and duration controls are insensitive while long breaks are disabled.
+
+- `safeeyes/model.py` omits the long-break queue when the setting is off, reusing the existing short-only scheduling behavior.
+- `safeeyes/ui/settings_dialog.py` and `safeeyes/glade/settings_dialog.glade` expose the switch through the existing Apply, OK, Cancel, and Reset workflow.
+- `safeeyes/core.py` and `safeeyes/plugins/trayicon/plugin.py` prevent manual requests for unavailable break types and disable their menu entries.
+- Regression tests in `safeeyes/tests/test_model.py` and `safeeyes/tests/test_core.py` cover disabling and restoring long breaks and manual requests while disabled.

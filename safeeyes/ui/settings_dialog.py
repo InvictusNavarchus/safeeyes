@@ -63,6 +63,8 @@ class SettingsDialog(Gtk.ApplicationWindow):
 
     box_short_breaks: Gtk.Box = Gtk.Template.Child()
     box_long_breaks: Gtk.Box = Gtk.Template.Child()
+    box_long_break_interval: Gtk.Box = Gtk.Template.Child()
+    box_long_break_duration: Gtk.Box = Gtk.Template.Child()
     box_plugins: Gtk.Box = Gtk.Template.Child()
     popover: Gtk.MenuButton = Gtk.Template.Child()
 
@@ -77,6 +79,7 @@ class SettingsDialog(Gtk.ApplicationWindow):
     spin_disable_keyboard_shortcut: Gtk.SpinButton = Gtk.Template.Child()
     switch_strict_break: Gtk.Switch = Gtk.Template.Child()
     switch_random_order: Gtk.Switch = Gtk.Template.Child()
+    switch_long_breaks_enabled: Gtk.Switch = Gtk.Template.Child()
     switch_postpone: Gtk.Switch = Gtk.Template.Child()
     switch_fade_in_break_screen: Gtk.Switch = Gtk.Template.Child()
     switch_persist: Gtk.Switch = Gtk.Template.Child()
@@ -137,6 +140,10 @@ class SettingsDialog(Gtk.ApplicationWindow):
         self.spin_long_break_duration.set_value(config.get("long_break_duration"))
         self.spin_short_break_interval.set_value(config.get("short_break_interval"))
         self.spin_long_break_interval.set_value(config.get("long_break_interval"))
+        self.switch_long_breaks_enabled.set_active(
+            config.get("long_breaks_enabled", True)
+        )
+        self.__update_long_break_controls()
         self.spin_time_to_prepare.set_value(config.get("pre_break_warning_time"))
         self.spin_postpone_duration.set_value(config.get("postpone_duration"))
         self.spin_fade_in_break_screen_duration.set_value(
@@ -353,6 +360,20 @@ class SettingsDialog(Gtk.ApplicationWindow):
     def _set_apply_sensitive(self) -> None:
         self.btn_apply.set_sensitive(self.config != self.original_config)
 
+    def __update_long_break_controls(self) -> None:
+        enabled = self.switch_long_breaks_enabled.get_active()
+        self.box_long_break_interval.set_sensitive(enabled)
+        self.box_long_break_duration.set_sensitive(enabled)
+        if not enabled:
+            self.info_bar_long_break.hide()
+
+    @Gtk.Template.Callback()
+    def on_switch_long_breaks_enabled_activated(self, switch, _pspec) -> None:
+        self.__update_long_break_controls()
+        if not self.initializing:
+            self.config.set("long_breaks_enabled", switch.get_active())
+            self._set_apply_sensitive()
+
     @Gtk.Template.Callback()
     def on_switch_postpone_activate(self, switch, state) -> None:
         """Event handler to the state change of the postpone switch.
@@ -419,7 +440,11 @@ class SettingsDialog(Gtk.ApplicationWindow):
             * math.ceil(long_break_interval / self.last_short_break_interval)
         )
         self.last_short_break_interval = short_break_interval
-        if not self.initializing and not self.infobar_long_break_shown:
+        if (
+            not self.initializing
+            and self.switch_long_breaks_enabled.get_active()
+            and not self.infobar_long_break_shown
+        ):
             self.infobar_long_break_shown = True
             self.info_bar_long_break.show()
 
@@ -445,7 +470,11 @@ class SettingsDialog(Gtk.ApplicationWindow):
     @Gtk.Template.Callback()
     def on_spin_long_break_interval_change(self, spin_button, *value) -> None:
         """Event handler for value change of long break interval."""
-        if not self.initializing and not self.infobar_long_break_shown:
+        if (
+            not self.initializing
+            and self.switch_long_breaks_enabled.get_active()
+            and not self.infobar_long_break_shown
+        ):
             self.infobar_long_break_shown = True
             self.info_bar_long_break.show()
 

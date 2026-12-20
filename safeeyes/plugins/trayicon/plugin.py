@@ -663,6 +663,7 @@ class TrayIcon:
                     {
                         "id": 10,
                         "label": _("Short break"),
+                        "enabled": self.has_breaks(BreakType.SHORT_BREAK),
                         "callback": lambda: self.on_manual_break_clicked(
                             BreakType.SHORT_BREAK
                         ),
@@ -670,6 +671,7 @@ class TrayIcon:
                     {
                         "id": 11,
                         "label": _("Long break"),
+                        "enabled": self.has_breaks(BreakType.LONG_BREAK),
                         "callback": lambda: self.on_manual_break_clicked(
                             BreakType.LONG_BREAK
                         ),

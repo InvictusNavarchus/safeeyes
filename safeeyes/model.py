@@ -126,13 +126,15 @@ class BreakQueue:
             is_random_order,
         )
 
-        long_queue = cls.__build_queue(
-            BreakType.LONG_BREAK,
-            config.get("long_breaks"),
-            long_break_time,
-            config.get("long_break_duration"),
-            is_random_order,
-        )
+        long_queue = None
+        if config.get("long_breaks_enabled", True):
+            long_queue = cls.__build_queue(
+                BreakType.LONG_BREAK,
+                config.get("long_breaks"),
+                long_break_time,
+                config.get("long_break_duration"),
+                is_random_order,
+            )
 
         if short_queue is None and long_queue is None:
             return None

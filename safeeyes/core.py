@@ -151,7 +151,9 @@ class SafeEyesCore:
         """Calling this method stops the scheduler and show the next break
         screen.
         """
-        if self._break_queue is None:
+        if self._break_queue is None or (
+            break_type is not None and self._break_queue.is_empty(break_type)
+        ):
             return
         if not self.context.state == State.WAITING:
             return

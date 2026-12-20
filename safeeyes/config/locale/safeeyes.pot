@@ -637,3 +637,6 @@ msgstr ""
 
 msgid "Cancel"
 msgstr ""
+
+msgid "Enable long breaks"
+msgstr ""

@@ -14,6 +14,8 @@ git clone --branch personal https://github.com/InvictusNavarchus/safeeyes.git
 
 The [personal fork maintenance guide](docs/personal-fork.md) describes how I maintain compatibility with upstream.
 
+To use only short breaks, turn off **Enable long breaks** in the **Long Breaks** section of Settings and apply the change. You can turn long breaks back on later with your configured exercises intact.
+
 ## Upstream Safe Eyes
 
 The badges, package sources, and project information below refer to the original Safe Eyes project. For official releases and general Safe Eyes information, visit the [upstream repository](https://github.com/slgobinath/safeeyes).

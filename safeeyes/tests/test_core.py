@@ -287,6 +287,42 @@ class TestSafeEyesCore:
 
         on_update_next_break.assert_not_called()
 
+    def test_manual_long_break_disabled(
+        self, sequential_threading: SequentialThreadingFixture
+    ) -> None:
+        ctx = self.get_context()
+        config = configuration.Config(
+            user_config={
+                "short_breaks": [{"name": "short break"}],
+                "long_breaks": [{"name": "long break"}],
+                "long_breaks_enabled": False,
+                "short_break_interval": 15,
+                "long_break_interval": 30,
+                "long_break_duration": 60,
+                "short_break_duration": 15,
+                "random_order": False,
+                "postpone_duration": 5,
+                "pre_break_warning_time": 10,
+            },
+            system_config={},
+        )
+        safe_eyes_core = core.SafeEyesCore(ctx)
+        safe_eyes_core.initialize(config)
+        handle = sequential_threading(safe_eyes_core)
+        safe_eyes_core.start()
+
+        assert not safe_eyes_core.has_breaks(model.BreakType.LONG_BREAK)
+        assert safe_eyes_core.get_break_time(model.BreakType.LONG_BREAK) is None
+        scheduled_callback = handle.callback
+
+        safe_eyes_core.take_break(model.BreakType.LONG_BREAK)
+        assert ctx["state"] == model.State.WAITING
+        assert handle.callback == scheduled_callback
+
+        safe_eyes_core.take_break(model.BreakType.SHORT_BREAK)
+        assert ctx["state"] == model.State.BREAK
+        safe_eyes_core.stop()
+
     def test_start(self, sequential_threading: SequentialThreadingFixture):
         ctx = self.get_context()
         config = configuration.Config(

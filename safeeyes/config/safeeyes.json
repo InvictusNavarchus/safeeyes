@@ -5,6 +5,7 @@
     "random_order": true,
     "allow_postpone": false,
     "short_break_interval": 15,
+    "long_breaks_enabled": true,
     "long_break_interval": 75,
     "long_break_duration": 60,
     "pre_break_warning_time": 10,
