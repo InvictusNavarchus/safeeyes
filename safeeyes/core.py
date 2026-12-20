@@ -165,6 +165,18 @@ class SafeEyesCore:
 
         self.__wakeup_scheduler()
 
+    def prepare_break(self) -> None:
+        """Begin the preparation period for the next scheduled break now."""
+        if (
+            self.running
+            and self.context.state == State.WAITING
+            and self._callback == self.__do_pre_break
+        ):
+            self.__cancel_wait()
+            self.scheduled_next_break_time = datetime.datetime.now()
+            self.__fire_on_update_next_break(self.scheduled_next_break_time)
+            self.__do_pre_break()
+
     def take_prepared_break(self) -> None:
         """Start the scheduled break during its preparation period."""
         if (
@@ -436,15 +448,18 @@ class SafeEyesCore:
 
         if self._callback is not None and self._timeout_id is not None:
             callback = self._callback
-
-            GLib.source_remove(self._timeout_id)
-            self._timeout_id = None
-            self._callback = None
-
+            self.__cancel_wait()
             callback()
         elif self._firing_hook:
             # plugin is running
             pass
+
+    def __cancel_wait(self) -> None:
+        if self._timeout_id is None:
+            raise Exception("No scheduled wait to cancel")
+        GLib.source_remove(self._timeout_id)
+        self._timeout_id = None
+        self._callback = None
 
     def __start_next_break(self) -> None:
         if self._break_queue is None:

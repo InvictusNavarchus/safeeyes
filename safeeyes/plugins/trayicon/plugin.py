@@ -17,7 +17,7 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 import datetime
-from safeeyes.model import BreakType
+from safeeyes.model import BreakType, State
 import gi
 
 gi.require_version("Gtk", "4.0")
@@ -496,6 +496,7 @@ class TrayIcon:
         self.enable_safeeyes = context.api.enable_safeeyes
         self.disable_safeeyes = context.api.disable_safeeyes
         self.take_break = context.api.take_break
+        self.prepare_break = context.api.prepare_break
         self.has_breaks = context.api.has_breaks
         self.get_break_time = context.api.get_break_time
         self.plugin_config = plugin_config
@@ -570,7 +571,7 @@ class TrayIcon:
         disable_items = []
 
         if self.allow_disabling:
-            disable_option_dynamic_id = 13
+            disable_option_dynamic_id = 14
 
             for disable_option in self.plugin_config["disable_options"]:
                 time_in_minutes = time_in_x = disable_option["time"]
@@ -677,6 +678,15 @@ class TrayIcon:
                         ),
                     },
                 ],
+            },
+            {
+                "id": 13,
+                "label": _("Prepare for a break now"),
+                "enabled": breaks_found
+                and self.active
+                and not self.menu_locked
+                and self.context.state == State.WAITING,
+                "callback": self.prepare_break,
             },
             {
                 "id": 6,
@@ -919,6 +929,8 @@ def on_pre_break(break_obj):
     """Disable the menu if strict_break is enabled."""
     if safeeyes_config.get("strict_break"):
         tray_icon.lock_menu()
+    else:
+        tray_icon.update_menu()
     tray_icon.start_animation()
 
 

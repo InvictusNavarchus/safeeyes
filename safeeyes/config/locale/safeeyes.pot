@@ -646,3 +646,6 @@ msgstr ""
 
 msgid "Remember break activity between restarts"
 msgstr ""
+
+msgid "Prepare for a break now"
+msgstr ""

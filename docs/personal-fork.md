@@ -236,6 +236,7 @@ The Notification plugin requests a popup timeout equal to **Time to prepare for 
 
 - `safeeyes/plugins/notification/plugin.py` configures the popup timeout and action and dismisses obsolete warnings as the break lifecycle advances.
 - `safeeyes/context.py` exposes a request for the pending break from the notification's main-loop callback. `safeeyes/core.py` wakes the existing preparation timer through the normal break-start path, including the configured plugin checks.
+- **Prepare for a break now** in the tray menu triggers the next scheduled break's preparation period early through the regular scheduler. It uses the configured notification duration and action, and the actual break follows the normal lifecycle.
 - Regression tests cover early starts, expiry, cancellation and stale notification actions. On KDE Plasma, verify that a warning configured for 60 seconds stays visible and can start the scheduled break early.
 
 ### Remember break activity between restarts
