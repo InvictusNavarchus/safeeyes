@@ -50,6 +50,7 @@ def on_pre_break(break_obj):
     """Show the notification."""
     # Construct the message based on the type of the next break
     global notification
+    _close_notification()
     logging.info("Show the notification")
     message = "\n"
     if break_obj.type == BreakType.SHORT_BREAK:
@@ -60,26 +61,60 @@ def on_pre_break(break_obj):
     notification = Notify.Notification.new(
         "Safe Eyes", message, icon="io.github.slgobinath.SafeEyes-enabled"
     )
+    notification.set_timeout(warning_time * 1000)
+    notification.add_action("take-break", _("Take a break now"), _take_break_now)
+    notification.connect("closed", _on_closed)
     try:
         notification.show()
     except BaseException:
+        notification = None
         logging.error("Failed to show the notification")
 
 
-def on_start_break(break_obj):
-    """Close the notification."""
+def _take_break_now(action_notification, action, user_data=None):
+    if notification is action_notification:
+        context.api.take_prepared_break()
+
+
+def _on_closed(closed_notification):
     global notification
-    logging.info("Close pre-break notification")
-    if notification:
+    if notification is closed_notification:
+        notification = None
+
+
+def _close_notification():
+    global notification
+    if notification is not None:
+        current_notification = notification
+        notification = None
+        logging.info("Close pre-break notification")
         try:
-            notification.close()
-            notification = None
+            current_notification.close()
         except BaseException:
             # Some operating systems automatically close the notification.
             pass
 
 
+def on_start_break(break_obj):
+    """Close the notification."""
+    _close_notification()
+
+
+def update_next_break(break_obj, break_time):
+    """Close an obsolete warning when the scheduler moves to another break."""
+    _close_notification()
+
+
+def on_stop():
+    _close_notification()
+
+
+def disable():
+    _close_notification()
+
+
 def on_exit():
     """Uninitialize the registered notification."""
     logging.debug("Stop Notification plugin")
+    _close_notification()
     Notify.uninit()

@@ -217,7 +217,7 @@ This method has the same caveats about icons/window icons as running from source
 
 - Remind you to take breaks with exercises to reduce RSI
 - Disable keyboard during breaks
-- Notification before and after breaks
+- Notification before and after breaks, with a configurable preparation warning and a **Take a break now** action on supported desktops
 - Smart pause if system is idle
 - Multi-screen support
 - Customizable user interface

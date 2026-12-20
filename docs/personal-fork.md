@@ -229,3 +229,11 @@ The `long_breaks_enabled` setting defaults to `true`, including for older config
 - `safeeyes/ui/settings_dialog.py` and `safeeyes/glade/settings_dialog.glade` expose the switch through the existing Apply, OK, Cancel, and Reset workflow.
 - `safeeyes/core.py` and `safeeyes/plugins/trayicon/plugin.py` prevent manual requests for unavailable break types and disable their menu entries.
 - Regression tests in `safeeyes/tests/test_model.py` and `safeeyes/tests/test_core.py` cover disabling and restoring long breaks and manual requests while disabled.
+
+### Actionable break preparation warning
+
+The Notification plugin requests a popup timeout equal to **Time to prepare for a break** and provides a **Take a break now** action. The preparation timer still starts the break automatically when it expires. Desktop notification servers control popup rendering and may override the requested timeout or omit actions.
+
+- `safeeyes/plugins/notification/plugin.py` configures the popup timeout and action and dismisses obsolete warnings as the break lifecycle advances.
+- `safeeyes/context.py` exposes a request for the pending break from the notification's main-loop callback. `safeeyes/core.py` wakes the existing preparation timer through the normal break-start path, including the configured plugin checks.
+- Regression tests cover early starts, expiry, cancellation and stale notification actions. On KDE Plasma, verify that a warning configured for 60 seconds stays visible and can start the scheduled break early.

@@ -165,6 +165,15 @@ class SafeEyesCore:
 
         self.__wakeup_scheduler()
 
+    def take_prepared_break(self) -> None:
+        """Start the scheduled break during its preparation period."""
+        if (
+            self.running
+            and self.context.state == State.PRE_BREAK
+            and self._callback == self.__do_start_break
+        ):
+            self.__wakeup_scheduler()
+
     def has_breaks(self, break_type: typing.Optional[BreakType] = None) -> bool:
         """Check whether Safe Eyes has breaks or not.
 

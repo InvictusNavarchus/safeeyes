@@ -323,6 +323,70 @@ class TestSafeEyesCore:
         assert ctx["state"] == model.State.BREAK
         safe_eyes_core.stop()
 
+    @pytest.mark.parametrize("action", ["early", "timeout", "cancel"])
+    def test_take_prepared_break(
+        self, sequential_threading: SequentialThreadingFixture, action: str
+    ) -> None:
+        ctx = self.get_context()
+        config = configuration.Config(
+            user_config={
+                "short_breaks": [{"name": "short break"}],
+                "long_breaks": [],
+                "short_break_interval": 15,
+                "short_break_duration": 15,
+                "random_order": False,
+                "postpone_duration": 5,
+                "pre_break_warning_time": 60,
+            },
+            system_config={},
+        )
+        safe_eyes_core = core.SafeEyesCore(ctx)
+        on_pre_break = mock.Mock(return_value=True)
+        on_start_break = mock.Mock(return_value=True)
+        safe_eyes_core.on_pre_break += on_pre_break
+        safe_eyes_core.on_start_break += on_start_break
+        safe_eyes_core.initialize(config)
+        handle = sequential_threading(safe_eyes_core)
+        safe_eyes_core.start()
+
+        scheduled_callback = handle.callback
+        safe_eyes_core.take_prepared_break()
+        assert handle.callback == scheduled_callback
+        assert ctx["state"] == model.State.WAITING
+
+        handle.next()
+        assert ctx["state"] == model.State.PRE_BREAK
+        assert handle.callback is not None
+        assert handle.callback[1] == 60
+        on_start_break.assert_not_called()
+
+        if action == "cancel":
+            safe_eyes_core.stop()
+            safe_eyes_core.take_prepared_break()
+            assert ctx["state"] == model.State.STOPPED
+            on_start_break.assert_not_called()
+            return
+
+        if action == "early":
+            handle.time_machine.shift(delta=datetime.timedelta(seconds=20))
+            safe_eyes_core.take_prepared_break()
+        else:
+            handle.next()
+
+        assert ctx["state"] == model.State.BREAK
+        on_start_break.assert_called_once_with(on_pre_break.call_args.args[0])
+        assert handle.callback is not None
+        assert handle.callback[1] == 1
+
+        countdown_callback = handle.callback
+        safe_eyes_core.take_prepared_break()
+        assert handle.callback == countdown_callback
+        on_start_break.assert_called_once()
+
+        safe_eyes_core.stop()
+        safe_eyes_core.take_prepared_break()
+        on_start_break.assert_called_once()
+
     def test_start(self, sequential_threading: SequentialThreadingFixture):
         ctx = self.get_context()
         config = configuration.Config(

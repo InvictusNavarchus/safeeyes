@@ -64,6 +64,10 @@ class API:
     def take_break(self, break_type: typing.Optional[BreakType] = None) -> None:
         utility.execute_main_thread(self._application.take_break, break_type)
 
+    def take_prepared_break(self) -> None:
+        """Start the pending break from a main-loop notification action."""
+        self._application.safe_eyes_core.take_prepared_break()
+
     def release_keyboard(self) -> None:
         self._application.break_screen.release_keyboard()
 
