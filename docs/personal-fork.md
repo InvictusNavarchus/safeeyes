@@ -28,6 +28,60 @@ By default, `git fetch` and `git pull` follow the current branch's tracking remo
 
 Keep personal commits off `master`. Preserve integration history by merging upstream into `personal`. Rebasing a growing stack of personal commits can replay conflicts at multiple commits and rewrites published history. A merge retains the previous integration as an ancestor, giving Git a more recent common base on subsequent updates.
 
+## Building and installing the personal fork
+
+Use uv to install Safe Eyes from the local checkout into its own persistent Python environment. This is the recommended daily-use installation on Fedora and replaces an existing uv-managed Safe Eyes installation.
+
+### Prerequisites
+
+Install Git, uv, Python 3.11 or newer, and the native libraries and build tools required by Safe Eyes. On Fedora, install the system dependencies if needed.
+
+```bash
+sudo dnf install gcc gobject-introspection-devel cairo-gobject-devel \
+  pkgconf-pkg-config python3-devel gtk4 libnotify gettext
+```
+
+These packages provide GTK, the native dependencies for building PyGObject and Pycairo, desktop notifications, and `msgfmt` for compiling Safe Eyes' translations. uv installs the Python package dependencies automatically. For other distributions, see the [PyGObject installation instructions](https://pygobject.gnome.org/getting_started.html).
+
+### Install or update
+
+Run the following commands from the repository root to select the daily-use branch and install its current source. If Safe Eyes is running, quit it first from the tray menu or with `safeeyes --quit`.
+
+```bash
+git switch personal
+uv tool install --force .
+```
+
+The `.` selects the local checkout. uv builds the package during installation, and `--force` replaces the previous tool installation. uv selects a compatible Python interpreter automatically. The `safeeyes` executable is available at `~/.local/bin/safeeyes` with the default uv configuration. If that directory is missing from your `PATH`, run `uv tool update-shell` and open a new terminal.
+
+Repeat the installation command after making and verifying changes or integrating an upstream update. An installed snapshot requires reinstallation to pick up subsequent source edits. Normal reinstalls retain the user's settings and data in `$XDG_CONFIG_HOME/safeeyes` (usually `~/.config/safeeyes`). See the [uv tools documentation](https://docs.astral.sh/uv/concepts/tools/).
+
+For the optional Wayland Smart Pause and Health Stats dependencies, use `uv tool install --force '.[wayland,healthstats]'` in place of the installation command. Include the same extras on subsequent reinstalls. Some optional plugins also need native dependencies, such as `wayland-devel` when building PyWayland on Fedora or `ffplay` or `pw-play` for audible alerts.
+
+### Verify the installation
+
+```bash
+git rev-parse --short HEAD
+command -v safeeyes
+uv tool list
+safeeyes --version
+```
+
+For a committed build, record the installed Git revision for reference. The displayed application version follows upstream metadata, as described in [personal versioning and tags](#personal-versioning-and-tags).
+
+Start Safe Eyes with `safeeyes` or from the application launcher. The application registers its desktop entries and icons when launched. Open Settings and verify that **Enable long breaks** is available in the **Long Breaks** section. Confirm that disabling it leaves only short breaks scheduled.
+
+### Roll back to a known-good revision
+
+Use a previously verified personal tag to restore an earlier version. Before rolling back across configuration changes, back up the user settings and data. With a clean checkout, quit Safe Eyes and run the following commands, replacing `personal/v0.1.0` with an existing known-good tag.
+
+```bash
+git switch --detach personal/v0.1.0
+uv tool install --force .
+```
+
+Include any optional extras you normally install. After installation succeeds, run `git switch personal` to return the development checkout to the latest local customizations. The installed package remains at the restored revision. Launch Safe Eyes and verify the restored behavior.
+
 ## Personal versioning and tags
 
 The fork uses independent [Semantic Versioning](https://semver.org/) with annotated Git tags named `personal/vMAJOR.MINOR.PATCH`. Start with `personal/v0.1.0` for the first meaningful, tested personal customization. Move to `personal/v1.0.0` when the personal workflow is sufficiently stable.

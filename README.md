@@ -12,7 +12,7 @@ The customized version lives on the `personal` branch, while `master` mirrors th
 git clone --branch personal https://github.com/InvictusNavarchus/safeeyes.git
 ```
 
-The [personal fork maintenance guide](docs/personal-fork.md) describes how I maintain compatibility with upstream.
+For daily use, follow the [personal fork installation guide](docs/personal-fork.md#building-and-installing-the-personal-fork). The [maintenance guide](docs/personal-fork.md) also describes how I maintain compatibility with upstream.
 
 To use only short breaks, turn off **Enable long breaks** in the **Long Breaks** section of Settings and apply the change. You can turn long breaks back on later with your configured exercises intact.
 
@@ -61,7 +61,7 @@ Application Options:
 
 ## Installation guide
 
-The packaged installation options below provide upstream Safe Eyes. To use this personal fork, clone the `personal` branch as shown above, install the dependencies listed under **Other Linux & Run from source**, and run `python3 -m safeeyes` from the cloned directory.
+To install or update this personal fork, follow the [local installation procedure](docs/personal-fork.md#building-and-installing-the-personal-fork). The packaged installation options below provide upstream Safe Eyes.
 
 Safe Eyes is available on the official repositories of many popular the distributions.
 
