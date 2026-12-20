@@ -49,14 +49,14 @@ Run the following commands from the repository root to select the daily-use bran
 
 ```bash
 git switch personal
-uv tool install --force .
+uv tool install .
 ```
 
-The `.` selects the local checkout. uv builds the package during installation, and `--force` replaces the previous tool installation. uv selects a compatible Python interpreter automatically. The `safeeyes` executable is available at `~/.local/bin/safeeyes` with the default uv configuration. If that directory is missing from your `PATH`, run `uv tool update-shell` and open a new terminal.
+The `.` selects the local checkout. uv builds and installs the package, replacing the previous uv-managed installation as needed. uv selects a compatible Python interpreter automatically. The `safeeyes` executable is available at `~/.local/bin/safeeyes` with the default uv configuration. If that directory is missing from your `PATH`, run `uv tool update-shell` and open a new terminal.
 
-Repeat the installation command after making and verifying changes or integrating an upstream update. An installed snapshot requires reinstallation to pick up subsequent source edits. Normal reinstalls retain the user's settings and data in `$XDG_CONFIG_HOME/safeeyes` (usually `~/.config/safeeyes`). See the [uv tools documentation](https://docs.astral.sh/uv/concepts/tools/).
+Repeat the installation command after making and verifying changes or integrating an upstream update. uv rebuilds local source directories explicitly passed on the command line, even when the application version is unchanged. Normal reinstalls retain the user's settings and data in `$XDG_CONFIG_HOME/safeeyes` (usually `~/.config/safeeyes`). See the [uv caching documentation](https://docs.astral.sh/uv/concepts/cache/).
 
-For the optional Wayland Smart Pause and Health Stats dependencies, use `uv tool install --force '.[wayland,healthstats]'` in place of the installation command. Include the same extras on subsequent reinstalls. Some optional plugins also need native dependencies, such as `wayland-devel` when building PyWayland on Fedora or `ffplay` or `pw-play` for audible alerts.
+For the optional Wayland Smart Pause and Health Stats dependencies, use `uv tool install '.[wayland,healthstats]'` in place of the installation command. Include the same extras on subsequent reinstalls. Some optional plugins also need native dependencies, such as `wayland-devel` when building PyWayland on Fedora or `ffplay` or `pw-play` for audible alerts.
 
 ### Verify the installation
 
@@ -77,7 +77,7 @@ Use a previously verified personal tag to restore an earlier version. Before rol
 
 ```bash
 git switch --detach personal/v0.1.0
-uv tool install --force .
+uv tool install .
 ```
 
 Include any optional extras you normally install. After installation succeeds, run `git switch personal` to return the development checkout to the latest local customizations. The installed package remains at the restored revision. Launch Safe Eyes and verify the restored behavior.
