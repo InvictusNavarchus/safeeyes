@@ -240,6 +240,8 @@ The Notification plugin requests a popup timeout equal to **Time to prepare for 
 
 ### Remember break activity between restarts
 
+The setting formerly called **Persist the internal state** retains the next exercise and activity stored by enabled plugins, including consecutive skips and health statistics. The settings dialog explains this behavior in a tooltip. It uses the existing `persist_state` configuration key and session file format.
+
 - `safeeyes/model.py` restores the pending exercise by its saved name before initializing a fresh break sequence. Removed exercises fall back to the regular schedule. Break timing starts fresh, with a restored long break due by the next short break when short breaks are enabled.
 - Regression tests in `safeeyes/tests/test_model.py` cover restoring short and long exercises, randomized order, and unavailable exercises.
 - `safeeyes/plugins/healthstats/plugin.py` fills missing statistics with defaults and retains saved counters. If the saved reset time passed while Safe Eyes was closed, it rolls the previous counters into the historical totals. Regression tests in `safeeyes/tests/test_healthstats.py` cover restoration and reset behavior.

@@ -640,3 +640,9 @@ msgstr ""
 
 msgid "Enable long breaks"
 msgstr ""
+
+msgid "Keep the next exercise and plugin data, including skipped breaks and health statistics, when Safe Eyes restarts. The break timer starts fresh."
+msgstr ""
+
+msgid "Remember break activity between restarts"
+msgstr ""

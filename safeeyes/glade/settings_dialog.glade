@@ -591,11 +591,12 @@
                                         <property name="visible">1</property>
                                         <property name="spacing">5</property>
                                         <property name="homogeneous">1</property>
+                                        <property name="tooltip-text" translatable="yes">Keep the next exercise and plugin data, including skipped breaks and health statistics, when Safe Eyes restarts. The break timer starts fresh.</property>
                                         <child>
                                           <object class="GtkLabel" id="lbl_persist_state">
                                             <property name="visible">1</property>
                                             <property name="halign">start</property>
-                                            <property name="label" translatable="yes">Persist the internal state</property>
+                                            <property name="label" translatable="yes">Remember break activity between restarts</property>
                                           </object>
                                         </child>
                                         <child>
