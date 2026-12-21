@@ -36,6 +36,8 @@ The plugin.py can have following lifecycle methods but all are optional:
     Executes before Safe Eyes exits
  - on_pre_break(break_obj)
     Executes at the start of the prepare time for a break
+ - on_postpone_preparation(break_obj)
+    Executes when the user postpones the pending break during preparation
  - on_start_break(break_obj)
     Executes when a break starts
  - on_stop_break()
@@ -200,6 +202,19 @@ class PluginManager:
         for plugin in self.__plugins.values():
             if plugin.call_plugin_method_break_obj("on_pre_break", 1, break_obj):
                 return False
+        return True
+
+    def postpone_preparation(self, break_obj) -> bool:
+        """Notify plugins of a postponed preparation period."""
+        for plugin in self.__plugins.values():
+            try:
+                plugin.call_plugin_method_break_obj(
+                    "on_postpone_preparation", 1, break_obj
+                )
+            except Exception:
+                # The scheduler has already cancelled the preparation timeout.
+                # A failed cleanup must not prevent the remaining hooks or reschedule.
+                logging.exception("Plugin %s failed to handle postponement", plugin.id)
         return True
 
     def start_break(self, break_obj) -> bool:

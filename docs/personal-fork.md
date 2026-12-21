@@ -250,12 +250,15 @@ The `long_breaks_enabled` setting defaults to `true`, including for older config
 
 The Notification plugin displays a live countdown during **Time to prepare for a break**. It offers a progress bar, a compact view that can be expanded again, and a **Take a break now** action. The scheduler automatically starts the break when preparation expires.
 
+When postponement is allowed, the expanded overlay also shows a **Postpone** button with the configured duration. Selecting it immediately ends preparation, waits for the configured postponement interval, and prepares for the same exercise again, consistent with postponing from the break screen. The consecutive skipping limit applies to postponements made from either screen.
+
 - `safeeyes/ui/preparation_overlay.py` renders both views from the scheduler's monotonic timeout, using an anchored, non-keyboard-interactive layer-shell window on supported Wayland desktops. The fallback is an ordinary GTK window with desktop-managed placement and stacking.
 - `safeeyes/layer_shell.py` and `safeeyes/__main__.py` preload the optional runtime before GTK so the Wayland shim can create a layer surface.
 - `safeeyes/plugins/notification/plugin.py` waits for all pre-break plugin checks and the timeout to be armed before displaying the countdown. It closes the window and cancels refresh callbacks as the break lifecycle advances.
 - `safeeyes/context.py` exposes the scheduler's preparation deadline and a request to start the pending break. `safeeyes/core.py` reads the actual GLib source ready time and wakes the existing preparation timer through the normal break-start path, including the configured plugin checks.
+- `safeeyes/core.py` cancels the preparation timeout and reuses the scheduler's postponed-break path. The `on_postpone_preparation` plugin event closes the overlay, restores normal tray and idle-monitor behavior, and records the postponement in Limit Consecutive Skipping. The break-start and break-stop hooks are reserved for the actual break. Break-stop dispatch honors per-exercise plugin settings so the consecutive postponement count can reset when the required break completes.
 - **Prepare for a break now** in the tray menu triggers the next scheduled break's preparation period early through the regular scheduler. It uses the configured notification duration and action, and the actual break follows the normal lifecycle.
-- Regression tests cover the timeout deadline, countdown display, collapse and restore, early starts, expiry, cancellation, and stale overlay actions. On KDE Plasma, verify a 60-second countdown appears at the bottom-right of the screen without stealing focus, remains visible in its compact state, expands, and closes when the scheduled break starts early or expires.
+- Regression tests cover the timeout deadline, countdown display, collapse and restore, early starts, expiry, cancellation, stale overlay actions, postponement, and the consecutive postponement limit. On KDE Plasma, verify a 60-second countdown appears at the bottom-right of the screen without stealing focus, remains visible in its compact state, expands, and closes when the scheduled break starts early or expires. Enable postponement and verify the duration label, immediate closure, and a fresh countdown for the same exercise after the delay.
 
 ### Remember break activity between restarts
 

@@ -48,3 +48,11 @@ def test_prepare_break_menu_action(monkeypatch):
         if item.get("label") == "Prepare for a break now"
     )
     assert not prepare_item["enabled"]
+
+
+def test_postponed_preparation_restores_tray_state(monkeypatch):
+    tray = mock.Mock()
+    monkeypatch.setattr(plugin, "tray_icon", tray, raising=False)
+    plugin.on_postpone_preparation(mock.Mock())
+    tray.stop_animation.assert_called_once_with()
+    tray.unlock_menu.assert_called_once_with()

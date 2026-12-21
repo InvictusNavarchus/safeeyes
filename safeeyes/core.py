@@ -46,6 +46,7 @@ class SafeEyesCore:
     paused_time: float = -1
     postpone_duration: int = 0
     default_postpone_duration: int = 0
+    allow_postpone: bool = False
     pre_break_warning_time: int = 0
     context: Context
 
@@ -69,6 +70,8 @@ class SafeEyesCore:
         """Create an instance of SafeEyesCore and initialize the variables."""
         # This event is fired before <time-to-prepare> for a break
         self.on_pre_break = EventHook()
+        # This event is fired when the user postpones during preparation.
+        self.on_postpone_preparation = EventHook()
         # This event is fired just before the start of a break
         self.on_start_break = EventHook()
         # This event is fired at the start of a break
@@ -87,6 +90,7 @@ class SafeEyesCore:
         logging.info("Initialize the core")
         self.pre_break_warning_time = config.get("pre_break_warning_time")
         self._break_queue = BreakQueue.create(config, self.context)
+        self.allow_postpone = config.get("allow_postpone", False)
         self.default_postpone_duration = int(config.get("postpone_duration"))
         self.postpone_unit = config.get("postpone_unit")
         if self.postpone_unit != "seconds":
@@ -179,21 +183,44 @@ class SafeEyesCore:
 
     def take_prepared_break(self) -> None:
         """Start the scheduled break during its preparation period."""
-        if (
+        if self.__is_preparing():
+            self.__wakeup_scheduler()
+
+    def __is_preparing(self) -> bool:
+        return (
             self.running
             and self.context.state == State.PRE_BREAK
-            and self._callback == self.__do_start_break
+            and self._callback == self.__finish_preparation
+        )
+
+    def get_preparation_postpone_duration(self) -> int | None:
+        """Return the permitted user postponement, in seconds."""
+        if (
+            self.__is_preparing()
+            and self.allow_postpone
+            and not self.context.postpone_button_disabled
+            and self.default_postpone_duration > 0
         ):
-            self.__wakeup_scheduler()
+            return self.default_postpone_duration
+        return None
+
+    def postpone_prepared_break(self) -> None:
+        """Cancel preparation and schedule the same break after the postponement."""
+        if (
+            self.get_preparation_postpone_duration() is None
+            or self._break_queue is None
+        ):
+            return
+
+        self.__cancel_wait()
+        self.postpone()
+        self.__fire_hook(self.on_postpone_preparation, self._break_queue.get_break())
+        # The scheduler consumes the postponed flag and keeps the current exercise.
+        self.__scheduler_job()
 
     def get_preparation_deadline(self) -> int | None:
         """Return the pending break timeout's monotonic ready time in microseconds."""
-        if (
-            self.running
-            and self.context.state == State.PRE_BREAK
-            and self._callback == self.__do_start_break
-            and self._timeout_id is not None
-        ):
+        if self.__is_preparing() and self._timeout_id is not None:
             source = GLib.MainContext.default().find_source_by_id(self._timeout_id)
             if source is not None:
                 return source.get_ready_time()
@@ -256,6 +283,8 @@ class SafeEyesCore:
         self.scheduled_next_break_time = current_time + datetime.timedelta(
             seconds=time_to_wait
         )
+        self.context.skip_button_disabled = False
+        self.context.postpone_button_disabled = False
         self.context.state = State.WAITING
         self.__fire_on_update_next_break(self.scheduled_next_break_time)
 
@@ -311,7 +340,12 @@ class SafeEyesCore:
             "Wait for %d seconds before the break", self.pre_break_warning_time
         )
         # Wait for the pre break warning period
-        self.__wait_for(self.pre_break_warning_time, self.__do_start_break)
+        self.__wait_for(self.pre_break_warning_time, self.__finish_preparation)
+
+    def __finish_preparation(self) -> None:
+        # Keep the preparation timer distinct from plugin-driven postponements
+        # that wait for the break to start without another preparation period.
+        self.__do_start_break()
 
     def __postpone_break(self) -> None:
         self.__wait_for(self.postpone_duration, self.__do_start_break)

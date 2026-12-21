@@ -57,11 +57,27 @@ def on_stop_break():
 
     global no_of_skipped_breaks
     if context["skipped"] or context["postponed"]:
-        no_of_skipped_breaks += 1
-        session["no_of_skipped_breaks"] = no_of_skipped_breaks
+        _record_postponed_or_skipped_break()
     else:
         no_of_skipped_breaks = 0
         session["no_of_skipped_breaks"] = no_of_skipped_breaks
+
+
+def _record_postponed_or_skipped_break():
+    global no_of_skipped_breaks
+    no_of_skipped_breaks += 1
+    session["no_of_skipped_breaks"] = no_of_skipped_breaks
+
+
+def on_postpone_preparation(break_obj):
+    """Count a postponement even when the break screen was never shown."""
+    if enabled:
+        _record_postponed_or_skipped_break()
+
+
+def on_pre_break(break_obj):
+    """Apply the consecutive postponement limit before offering a button."""
+    on_start_break(break_obj)
 
 
 def on_start_break(break_obj):

@@ -264,6 +264,17 @@ def on_start_break(break_obj) -> None:
         pre_break_idle_start_time = None
 
 
+def on_postpone_preparation(break_obj) -> None:
+    """Restore ordinary idle monitoring during the postponement."""
+    global idle_monitor_is_pre_break
+    global pre_break_idle_start_time
+
+    idle_monitor_is_pre_break = False
+    pre_break_idle_start_time = None
+    if idle_monitor is not None:
+        idle_monitor.configuration_changed(_on_idle, _on_resumed, idle_time)
+
+
 def on_stop_break() -> None:
     """Lifecycle method executes after the break."""
     global idle_monitor_is_pre_break

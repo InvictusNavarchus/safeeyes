@@ -24,6 +24,8 @@ class PreparationOverlay:
         deadline: int,
         duration: int,
         on_take_break: Callable[["PreparationOverlay"], None],
+        postpone_duration: int | None,
+        on_postpone: Callable[["PreparationOverlay"], None],
     ) -> None:
         self.deadline = deadline
         self.duration = duration
@@ -83,7 +85,17 @@ class PreparationOverlay:
         take_break = Gtk.Button(label=_("Take a break now"))
         take_break.add_css_class("suggested-action")
         take_break.connect("clicked", lambda _: on_take_break(self))
-        expanded.append(take_break)
+        actions = Gtk.Box(spacing=8, homogeneous=True)
+        if postpone_duration is not None:
+            if postpone_duration % 60 == 0:
+                label = _("Postpone %d min") % (postpone_duration // 60)
+            else:
+                label = _("Postpone %d sec") % postpone_duration
+            postpone = Gtk.Button(label=label)
+            postpone.connect("clicked", lambda _: on_postpone(self))
+            actions.append(postpone)
+        actions.append(take_break)
+        expanded.append(actions)
 
         compact = Gtk.Button()
         compact.set_margin_top(6)

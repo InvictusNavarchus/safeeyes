@@ -938,6 +938,12 @@ def on_start_break(break_obj):
     tray_icon.stop_animation()
 
 
+def on_postpone_preparation(break_obj):
+    """Restore the normal tray state while waiting for the postponed break."""
+    tray_icon.stop_animation()
+    tray_icon.unlock_menu()
+
+
 def on_stop_break():
     tray_icon.unlock_menu()
 

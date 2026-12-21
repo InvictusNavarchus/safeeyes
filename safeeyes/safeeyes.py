@@ -334,6 +334,9 @@ class SafeEyes(Gtk.Application):
         self.plugins_manager = PluginManager()
         self.safe_eyes_core = SafeEyesCore(self.context)
         self.safe_eyes_core.on_pre_break += self.plugins_manager.pre_break
+        self.safe_eyes_core.on_postpone_preparation += (
+            self.plugins_manager.postpone_preparation
+        )
         self.safe_eyes_core.on_start_break += self.on_start_break
         self.safe_eyes_core.start_break += self.start_break
         self.safe_eyes_core.on_count_down += self.countdown

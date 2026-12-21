@@ -75,6 +75,14 @@ class API:
         """Return the scheduler's monotonic preparation deadline in microseconds."""
         return self._application.safe_eyes_core.get_preparation_deadline()
 
+    def get_preparation_postpone_duration(self) -> int | None:
+        """Return the allowed postponement in seconds during preparation."""
+        return self._application.safe_eyes_core.get_preparation_postpone_duration()
+
+    def postpone_prepared_break(self) -> None:
+        """Postpone the pending break from a main-loop preparation action."""
+        self._application.safe_eyes_core.postpone_prepared_break()
+
     def release_keyboard(self) -> None:
         self._application.break_screen.release_keyboard()
 

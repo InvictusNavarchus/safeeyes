@@ -63,7 +63,12 @@ def _show_overlay(break_obj):
 
     try:
         overlay = PreparationOverlay(
-            break_obj.type, deadline, warning_time, _take_break_now
+            break_obj.type,
+            deadline,
+            warning_time,
+            _take_break_now,
+            context.api.get_preparation_postpone_duration(),
+            _postpone_break,
         )
         overlay.show()
     except Exception:
@@ -75,6 +80,11 @@ def _show_overlay(break_obj):
 def _take_break_now(current_overlay):
     if overlay is current_overlay:
         context.api.take_prepared_break()
+
+
+def _postpone_break(current_overlay):
+    if overlay is current_overlay:
+        context.api.postpone_prepared_break()
 
 
 def _close_overlay():
@@ -90,6 +100,11 @@ def _close_overlay():
 
 def on_start_break(break_obj):
     """Close the preparation overlay."""
+    _close_overlay()
+
+
+def on_postpone_preparation(break_obj):
+    """Close the overlay immediately when the user postpones."""
     _close_overlay()
 
 

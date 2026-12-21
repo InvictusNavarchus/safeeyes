@@ -18,6 +18,7 @@
 
 import datetime
 import gettext
+import importlib
 import pytest
 import typing
 
@@ -25,6 +26,7 @@ from safeeyes import configuration
 from safeeyes import context
 from safeeyes import core
 from safeeyes import model
+from safeeyes.plugin_manager import PluginManager
 
 from time_machine import TimeMachineFixture
 
@@ -443,6 +445,221 @@ class TestSafeEyesCore:
         finally:
             safe_eyes_core.stop()
         assert safe_eyes_core.get_preparation_deadline() is None
+
+    @pytest.mark.parametrize("unit, delay", [("seconds", 5), ("minutes", 300)])
+    def test_postpone_preparation_reschedules_same_break(
+        self, sequential_threading: SequentialThreadingFixture, unit: str, delay: int
+    ) -> None:
+        ctx = self.get_context()
+        config = configuration.Config(
+            user_config={
+                "short_breaks": [{"name": "first"}, {"name": "second"}],
+                "long_breaks": [],
+                "short_break_interval": 15,
+                "short_break_duration": 15,
+                "random_order": False,
+                "allow_postpone": True,
+                "postpone_duration": 5,
+                "postpone_unit": unit,
+                "pre_break_warning_time": 60,
+            },
+            system_config={},
+        )
+        safe_eyes_core = core.SafeEyesCore(ctx)
+        on_pre_break = mock.Mock(return_value=True)
+        on_postpone = mock.Mock(return_value=True)
+        on_start_break = mock.Mock(return_value=True)
+        on_stop_break = mock.Mock(return_value=True)
+        safe_eyes_core.on_pre_break += on_pre_break
+        safe_eyes_core.on_postpone_preparation += on_postpone
+        safe_eyes_core.on_start_break += on_start_break
+        safe_eyes_core.on_stop_break += on_stop_break
+        safe_eyes_core.initialize(config)
+        handle = sequential_threading(safe_eyes_core)
+        safe_eyes_core.start()
+        assert safe_eyes_core.get_preparation_postpone_duration() is None
+        safe_eyes_core.prepare_break()
+        assert safe_eyes_core.get_preparation_postpone_duration() == delay
+        pending_break = on_pre_break.call_args.args[0]
+        handle.time_machine.shift(delta=datetime.timedelta(seconds=20))
+        safe_eyes_core.postpone_prepared_break()
+        assert ctx["state"] == model.State.WAITING
+        assert not ctx.postponed
+        assert safe_eyes_core.get_preparation_postpone_duration() is None
+        assert safe_eyes_core.get_preparation_deadline() is None
+        assert safe_eyes_core.get_break_time() == (
+            datetime.datetime.now() + datetime.timedelta(seconds=delay)
+        )
+        assert handle.callback is not None
+        assert handle.callback[1] == delay
+        on_postpone.assert_called_once_with(pending_break)
+        on_start_break.assert_not_called()
+        on_stop_break.assert_not_called()
+
+        waiting_callback = handle.callback
+        safe_eyes_core.postpone_prepared_break()
+        assert handle.callback == waiting_callback
+        handle.next()
+        assert ctx["state"] == model.State.PRE_BREAK
+        assert on_pre_break.call_args_list == [mock.call(pending_break)] * 2
+        assert handle.callback is not None
+        assert handle.callback[1] == 60
+        handle.next()
+        assert ctx["state"] == model.State.BREAK
+        on_start_break.assert_called_once_with(pending_break)
+        safe_eyes_core.stop()
+
+    @pytest.mark.parametrize("allow_postpone, blocked", [(False, False), (True, True)])
+    def test_preparation_postponement_respects_restrictions(
+        self,
+        sequential_threading: SequentialThreadingFixture,
+        allow_postpone: bool,
+        blocked: bool,
+    ) -> None:
+        ctx = self.get_context()
+        config = configuration.Config(
+            user_config={
+                "short_breaks": [{"name": "short break"}],
+                "long_breaks": [],
+                "short_break_interval": 15,
+                "short_break_duration": 15,
+                "random_order": False,
+                "allow_postpone": allow_postpone,
+                "postpone_duration": 5,
+                "pre_break_warning_time": 60,
+            },
+            system_config={},
+        )
+        safe_eyes_core = core.SafeEyesCore(ctx)
+        on_postpone = mock.Mock(return_value=True)
+        safe_eyes_core.on_postpone_preparation += on_postpone
+        safe_eyes_core.initialize(config)
+        handle = sequential_threading(safe_eyes_core)
+        safe_eyes_core.start()
+        safe_eyes_core.prepare_break()
+        ctx.postpone_button_disabled = blocked
+        assert safe_eyes_core.get_preparation_postpone_duration() is None
+        preparation_callback = handle.callback
+        safe_eyes_core.postpone_prepared_break()
+        assert ctx.state == model.State.PRE_BREAK
+        assert handle.callback == preparation_callback
+        on_postpone.assert_not_called()
+        safe_eyes_core.stop()
+        assert safe_eyes_core.get_preparation_postpone_duration() is None
+
+    def test_preparation_actions_cannot_interrupt_plugin_postponement(
+        self, sequential_threading: SequentialThreadingFixture
+    ) -> None:
+        ctx = self.get_context()
+        config = configuration.Config(
+            user_config={
+                "short_breaks": [{"name": "short break"}],
+                "long_breaks": [],
+                "short_break_interval": 15,
+                "short_break_duration": 15,
+                "random_order": False,
+                "allow_postpone": True,
+                "postpone_duration": 5,
+                "pre_break_warning_time": 60,
+            },
+            system_config={},
+        )
+        safe_eyes_core = core.SafeEyesCore(ctx)
+        on_postpone = mock.Mock(return_value=True)
+        safe_eyes_core.on_postpone_preparation += on_postpone
+
+        def plugin_postpone(break_obj):
+            safe_eyes_core.postpone(2)
+            return True
+
+        safe_eyes_core.on_start_break += plugin_postpone
+        safe_eyes_core.initialize(config)
+        handle = sequential_threading(safe_eyes_core)
+        safe_eyes_core.start()
+        safe_eyes_core.prepare_break()
+        handle.next()
+        assert ctx["state"] == model.State.PRE_BREAK
+        assert handle.callback is not None
+        assert handle.callback[1] == 2
+        assert safe_eyes_core.get_preparation_deadline() is None
+        assert safe_eyes_core.get_preparation_postpone_duration() is None
+        pending_callback = handle.callback
+        safe_eyes_core.postpone_prepared_break()
+        safe_eyes_core.take_prepared_break()
+        assert handle.callback == pending_callback
+        on_postpone.assert_not_called()
+        safe_eyes_core.stop()
+
+    @pytest.mark.parametrize(
+        "globally_enabled, exercise_plugins",
+        [(True, None), (False, ["limitconsecutiveskipping"])],
+    )
+    def test_preparation_postponements_count_toward_limit(
+        self, sequential_threading, monkeypatch, globally_enabled, exercise_plugins
+    ):
+        limiter = importlib.import_module("limitconsecutiveskipping.plugin")
+        monkeypatch.setattr(limiter, "session", None)
+        monkeypatch.setattr(limiter, "enabled", True)
+        monkeypatch.setattr(limiter, "no_of_skipped_breaks", 0)
+        ctx = self.get_context()
+        ctx.session = {"plugin": {}}
+        config = configuration.Config(
+            user_config={
+                "short_breaks": [{"name": "short break", "plugins": exercise_plugins}],
+                "long_breaks": [],
+                "short_break_interval": 15,
+                "short_break_duration": 2,
+                "random_order": False,
+                "allow_postpone": True,
+                "postpone_duration": 5,
+                "postpone_unit": "seconds",
+                "pre_break_warning_time": 60,
+                "plugins": [
+                    {
+                        "id": "limitconsecutiveskipping",
+                        "enabled": globally_enabled,
+                        "settings": {"number_of_allowed_skips_in_a_row": 2},
+                    }
+                ],
+            },
+            system_config={},
+        )
+        manager = PluginManager()
+        manager.init(ctx, config)
+        safe_eyes_core = core.SafeEyesCore(ctx)
+        safe_eyes_core.on_pre_break += manager.pre_break
+        safe_eyes_core.on_postpone_preparation += manager.postpone_preparation
+        safe_eyes_core.on_start_break += manager.start_break
+        safe_eyes_core.on_stop_break += lambda: manager.stop_break() or True
+        safe_eyes_core.initialize(config)
+        handle = sequential_threading(safe_eyes_core)
+        safe_eyes_core.start()
+        safe_eyes_core.prepare_break()
+        stats = ctx.session["plugin"]["limitconsecutiveskipping"]
+        for expected_count in (1, 2):
+            assert safe_eyes_core.get_preparation_postpone_duration() == 5
+            safe_eyes_core.postpone_prepared_break()
+            assert stats["no_of_skipped_breaks"] == expected_count
+            assert ctx.state == model.State.WAITING
+            handle.next()
+
+        assert ctx.state == model.State.PRE_BREAK
+        assert ctx.postpone_button_disabled
+        assert safe_eyes_core.get_preparation_postpone_duration() is None
+        safe_eyes_core.postpone_prepared_break()
+        assert ctx.state == model.State.PRE_BREAK
+        assert stats["no_of_skipped_breaks"] == 2
+        handle.next()
+        assert ctx.state == model.State.BREAK
+        assert ctx.skip_button_disabled
+        handle.next()
+        handle.next()
+        assert stats["no_of_skipped_breaks"] == 0
+        handle.next()
+        handle.next()
+        assert ctx.state == model.State.PRE_BREAK
+        assert safe_eyes_core.get_preparation_postpone_duration() == 5
+        safe_eyes_core.stop()
 
     def test_start(self, sequential_threading: SequentialThreadingFixture):
         ctx = self.get_context()
