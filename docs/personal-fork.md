@@ -43,6 +43,14 @@ sudo dnf install gcc gobject-introspection-devel cairo-gobject-devel \
 
 These packages provide GTK, the native dependencies for building PyGObject and Pycairo, desktop notifications, and `msgfmt` for compiling Safe Eyes' translations. uv installs the Python package dependencies automatically. For other distributions, see the [PyGObject installation instructions](https://pygobject.gnome.org/getting_started.html).
 
+For the persistent preparation overlay on KDE Plasma Wayland, install the native [GTK4 Layer Shell](https://github.com/wmww/gtk4-layer-shell) runtime and introspection package:
+
+```bash
+sudo dnf install gtk4-layer-shell
+```
+
+The countdown also works in a regular GTK window when the library or the compositor's layer-shell protocol is unavailable.
+
 ### Install or update
 
 Run the following commands from the repository root to select the daily-use branch and install its current source. If Safe Eyes is running, quit it first from the tray menu or with `safeeyes --quit`.
@@ -238,14 +246,16 @@ The `long_breaks_enabled` setting defaults to `true`, including for older config
 - `safeeyes/core.py` and `safeeyes/plugins/trayicon/plugin.py` prevent manual requests for unavailable break types and disable their menu entries.
 - Regression tests in `safeeyes/tests/test_model.py` and `safeeyes/tests/test_core.py` cover disabling and restoring long breaks and manual requests while disabled.
 
-### Actionable break preparation warning
+### Persistent break preparation overlay
 
-The Notification plugin requests a popup timeout equal to **Time to prepare for a break** and provides a **Take a break now** action. The preparation timer still starts the break automatically when it expires. Desktop notification servers control popup rendering and may override the requested timeout or omit actions.
+The Notification plugin displays a live countdown during **Time to prepare for a break**. It offers a progress bar, a compact view that can be expanded again, and a **Take a break now** action. The scheduler automatically starts the break when preparation expires.
 
-- `safeeyes/plugins/notification/plugin.py` configures the popup timeout and action and dismisses obsolete warnings as the break lifecycle advances.
-- `safeeyes/context.py` exposes a request for the pending break from the notification's main-loop callback. `safeeyes/core.py` wakes the existing preparation timer through the normal break-start path, including the configured plugin checks.
+- `safeeyes/ui/preparation_overlay.py` renders both views from the scheduler's monotonic timeout, using an anchored, non-keyboard-interactive layer-shell window on supported Wayland desktops. The fallback is an ordinary GTK window with desktop-managed placement and stacking.
+- `safeeyes/layer_shell.py` and `safeeyes/__main__.py` preload the optional runtime before GTK so the Wayland shim can create a layer surface.
+- `safeeyes/plugins/notification/plugin.py` waits for all pre-break plugin checks and the timeout to be armed before displaying the countdown. It closes the window and cancels refresh callbacks as the break lifecycle advances.
+- `safeeyes/context.py` exposes the scheduler's preparation deadline and a request to start the pending break. `safeeyes/core.py` reads the actual GLib source ready time and wakes the existing preparation timer through the normal break-start path, including the configured plugin checks.
 - **Prepare for a break now** in the tray menu triggers the next scheduled break's preparation period early through the regular scheduler. It uses the configured notification duration and action, and the actual break follows the normal lifecycle.
-- Regression tests cover early starts, expiry, cancellation and stale notification actions. On KDE Plasma, verify that a warning configured for 60 seconds stays visible and can start the scheduled break early.
+- Regression tests cover the timeout deadline, countdown display, collapse and restore, early starts, expiry, cancellation, and stale overlay actions. On KDE Plasma, verify a 60-second countdown appears at the bottom-right of the screen without stealing focus, remains visible in its compact state, expands, and closes when the scheduled break starts early or expires.
 
 ### Remember break activity between restarts
 

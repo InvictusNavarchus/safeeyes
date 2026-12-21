@@ -186,6 +186,19 @@ class SafeEyesCore:
         ):
             self.__wakeup_scheduler()
 
+    def get_preparation_deadline(self) -> int | None:
+        """Return the pending break timeout's monotonic ready time in microseconds."""
+        if (
+            self.running
+            and self.context.state == State.PRE_BREAK
+            and self._callback == self.__do_start_break
+            and self._timeout_id is not None
+        ):
+            source = GLib.MainContext.default().find_source_by_id(self._timeout_id)
+            if source is not None:
+                return source.get_ready_time()
+        return None
+
     def has_breaks(self, break_type: typing.Optional[BreakType] = None) -> bool:
         """Check whether Safe Eyes has breaks or not.
 

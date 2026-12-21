@@ -24,6 +24,11 @@ import signal
 import sys
 import typing
 
+from safeeyes.layer_shell import preload_layer_shell
+
+# The Wayland shim must be loaded before importing GTK (or modules using GTK).
+preload_layer_shell()
+
 from safeeyes import translations
 from safeeyes.safeeyes import SafeEyes
 

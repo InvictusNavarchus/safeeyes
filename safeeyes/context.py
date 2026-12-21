@@ -68,8 +68,12 @@ class API:
         utility.execute_main_thread(self._application.safe_eyes_core.prepare_break)
 
     def take_prepared_break(self) -> None:
-        """Start the pending break from a main-loop notification action."""
+        """Start the pending break from a main-loop preparation action."""
         self._application.safe_eyes_core.take_prepared_break()
+
+    def get_preparation_deadline(self) -> int | None:
+        """Return the scheduler's monotonic preparation deadline in microseconds."""
+        return self._application.safe_eyes_core.get_preparation_deadline()
 
     def release_keyboard(self) -> None:
         self._application.break_screen.release_keyboard()

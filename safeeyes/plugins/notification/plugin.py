@@ -19,22 +19,19 @@
 import logging
 
 import gi
-from safeeyes.model import BreakType
-from safeeyes.translations import translate as _
+from safeeyes.ui.preparation_overlay import PreparationOverlay
 
-gi.require_version("Notify", "0.7")
-from gi.repository import Notify
+gi.require_version("GLib", "2.0")
+from gi.repository import GLib
 
 """
 Safe Eyes Notification plugin
 """
 
-APPINDICATOR_ID = "safeeyes"
-notification = None
+overlay: PreparationOverlay | None = None
+pending_show_id: int | None = None
 context = None
 warning_time = 10
-
-Notify.init(APPINDICATOR_ID)
 
 
 def init(ctx, safeeyes_config, plugin_config):
@@ -42,79 +39,74 @@ def init(ctx, safeeyes_config, plugin_config):
     global context
     global warning_time
     logging.debug("Initialize Notification plugin")
+    _close_overlay()
     context = ctx
     warning_time = safeeyes_config.get("pre_break_warning_time")
 
 
 def on_pre_break(break_obj):
-    """Show the notification."""
-    # Construct the message based on the type of the next break
-    global notification
-    _close_notification()
-    logging.info("Show the notification")
-    message = "\n"
-    if break_obj.type == BreakType.SHORT_BREAK:
-        message += _("Ready for a short break in %s seconds") % warning_time
-    else:
-        message += _("Ready for a long break in %s seconds") % warning_time
+    """Show preparation only after the scheduler has armed its timeout."""
+    global pending_show_id
+    _close_overlay()
+    if warning_time > 0:
+        # Other pre-break hooks may still veto the break. Wait until they finish
+        # and the scheduler has either armed the timeout or advanced the queue.
+        pending_show_id = GLib.idle_add(_show_overlay, break_obj)
 
-    notification = Notify.Notification.new(
-        "Safe Eyes", message, icon="io.github.slgobinath.SafeEyes-enabled"
-    )
-    notification.set_timeout(warning_time * 1000)
-    notification.add_action("take-break", _("Take a break now"), _take_break_now)
-    notification.connect("closed", _on_closed)
+
+def _show_overlay(break_obj):
+    global pending_show_id, overlay
+    pending_show_id = None
+    deadline = context.api.get_preparation_deadline()
+    if deadline is None or deadline <= GLib.get_monotonic_time():
+        return GLib.SOURCE_REMOVE
+
     try:
-        notification.show()
-    except BaseException:
-        notification = None
-        logging.error("Failed to show the notification")
+        overlay = PreparationOverlay(
+            break_obj.type, deadline, warning_time, _take_break_now
+        )
+        overlay.show()
+    except Exception:
+        logging.exception("Failed to show the preparation overlay")
+        _close_overlay()
+    return GLib.SOURCE_REMOVE
 
 
-def _take_break_now(action_notification, action, user_data=None):
-    if notification is action_notification:
+def _take_break_now(current_overlay):
+    if overlay is current_overlay:
         context.api.take_prepared_break()
 
 
-def _on_closed(closed_notification):
-    global notification
-    if notification is closed_notification:
-        notification = None
-
-
-def _close_notification():
-    global notification
-    if notification is not None:
-        current_notification = notification
-        notification = None
-        logging.info("Close pre-break notification")
-        try:
-            current_notification.close()
-        except BaseException:
-            # Some operating systems automatically close the notification.
-            pass
+def _close_overlay():
+    global pending_show_id, overlay
+    if pending_show_id is not None:
+        GLib.source_remove(pending_show_id)
+        pending_show_id = None
+    if overlay is not None:
+        current_overlay = overlay
+        overlay = None
+        current_overlay.close()
 
 
 def on_start_break(break_obj):
-    """Close the notification."""
-    _close_notification()
+    """Close the preparation overlay."""
+    _close_overlay()
 
 
 def update_next_break(break_obj, break_time):
     """Close an obsolete warning when the scheduler moves to another break."""
-    _close_notification()
+    _close_overlay()
 
 
 def on_stop():
-    _close_notification()
+    _close_overlay()
 
 
 def disable():
-    _close_notification()
+    _close_overlay()
 
 
 def on_exit():
-    """Uninitialize the registered notification."""
+    """Release the preparation window and its refresh timer."""
     logging.debug("Stop Notification plugin")
-    _close_notification()
-    Notify.uninit()
+    _close_overlay()

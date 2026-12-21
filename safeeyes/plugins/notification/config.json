@@ -1,7 +1,7 @@
 {
     "meta": {
         "name": "Notification",
-        "description": "Show a system notification before breaks",
+        "description": "Show a persistent countdown before breaks",
         "version": "0.0.1"
     },
     "dependencies": {

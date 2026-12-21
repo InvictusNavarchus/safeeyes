@@ -411,6 +411,39 @@ class TestSafeEyesCore:
         safe_eyes_core.take_prepared_break()
         on_start_break.assert_called_once()
 
+    def test_preparation_deadline_matches_scheduler_source(self) -> None:
+        ctx = self.get_context()
+        config = configuration.Config(
+            user_config={
+                "short_breaks": [{"name": "short break"}],
+                "long_breaks": [],
+                "short_break_interval": 15,
+                "short_break_duration": 15,
+                "random_order": False,
+                "postpone_duration": 5,
+                "pre_break_warning_time": 60,
+            },
+            system_config={},
+        )
+        safe_eyes_core = core.SafeEyesCore(ctx)
+        safe_eyes_core.initialize(config)
+        safe_eyes_core.start()
+        try:
+            assert safe_eyes_core.get_preparation_deadline() is None
+            safe_eyes_core.prepare_break()
+            deadline = safe_eyes_core.get_preparation_deadline()
+            assert deadline is not None
+            assert safe_eyes_core._timeout_id is not None
+            source = core.GLib.MainContext.default().find_source_by_id(
+                safe_eyes_core._timeout_id
+            )
+            assert source is not None
+            assert deadline == source.get_ready_time()
+            assert 59 <= (deadline - core.GLib.get_monotonic_time()) / 1_000_000 <= 61
+        finally:
+            safe_eyes_core.stop()
+        assert safe_eyes_core.get_preparation_deadline() is None
+
     def test_start(self, sequential_threading: SequentialThreadingFixture):
         ctx = self.get_context()
         config = configuration.Config(
