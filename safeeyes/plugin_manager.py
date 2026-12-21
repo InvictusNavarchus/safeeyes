@@ -214,7 +214,10 @@ class PluginManager:
     def stop_break(self) -> None:
         """Execute the stop_break() function of plugins."""
         for plugin in self.__plugins.values():
-            plugin.call_plugin_method("on_stop_break")
+            if self.last_break is not None:
+                plugin.call_plugin_method_break_obj("on_stop_break", 0, self.last_break)
+            else:
+                plugin.call_plugin_method("on_stop_break")
 
     def countdown(self, countdown, seconds) -> None:
         """Execute the on_countdown(countdown, seconds) function of plugins."""
@@ -441,6 +444,10 @@ class LoadedPlugin:
             enabled = self.enabled
 
         if enabled:
+            # Some callbacks (such as on_stop_break) use the break to decide
+            # eligibility but do not receive it as an argument.
+            if num_args == 0:
+                return self._call_plugin_method_internal(method_name, num_args)
             return self._call_plugin_method_internal(
                 method_name, num_args, break_obj, *args, **kwargs
             )
