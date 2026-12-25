@@ -224,6 +224,7 @@ This method has the same caveats about icons/window icons as running from source
 - Smart pause if system is idle
 - Multi-screen support
 - Customizable user interface
+- Select **Take a break now** in the tray menu to start a short break immediately. If only long breaks are available, it starts a long break.
 - Middle-click the tray icon to start a short break
 - Command-line arguments to control the running instance
 - Customizable using plug-ins

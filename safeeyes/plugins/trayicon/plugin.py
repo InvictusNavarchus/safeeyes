@@ -654,30 +654,7 @@ class TrayIcon:
                 "id": 5,
                 "label": _("Take a break now"),
                 "enabled": breaks_found and self.active and not self.menu_locked,
-                "children-display": "submenu",
-                "children": [
-                    {
-                        "id": 9,
-                        "label": _("Any break"),
-                        "callback": lambda: self.on_manual_break_clicked(None),
-                    },
-                    {
-                        "id": 10,
-                        "label": _("Short break"),
-                        "enabled": self.has_breaks(BreakType.SHORT_BREAK),
-                        "callback": lambda: self.on_manual_break_clicked(
-                            BreakType.SHORT_BREAK
-                        ),
-                    },
-                    {
-                        "id": 11,
-                        "label": _("Long break"),
-                        "enabled": self.has_breaks(BreakType.LONG_BREAK),
-                        "callback": lambda: self.on_manual_break_clicked(
-                            BreakType.LONG_BREAK
-                        ),
-                    },
-                ],
+                "callback": self.on_manual_break_clicked,
             },
             {
                 "id": 13,
@@ -780,9 +757,11 @@ class TrayIcon:
 
         return (formatted_time, None, False)
 
-    def on_manual_break_clicked(self, break_type):
-        """Trigger a break manually."""
-        self.take_break(break_type)
+    def on_manual_break_clicked(self) -> None:
+        if self.has_breaks(BreakType.SHORT_BREAK):
+            self.take_break(BreakType.SHORT_BREAK)
+        elif self.has_breaks(BreakType.LONG_BREAK):
+            self.take_break(BreakType.LONG_BREAK)
 
     def on_secondary_activate(self) -> None:
         """Handle a middle-click on the tray icon."""
@@ -792,7 +771,7 @@ class TrayIcon:
         if not self.has_breaks(BreakType.SHORT_BREAK):
             return
 
-        self.on_manual_break_clicked(BreakType.SHORT_BREAK)
+        self.take_break(BreakType.SHORT_BREAK)
 
     def on_enable_clicked(self):
         """Handle 'Enable Safe Eyes' menu action.

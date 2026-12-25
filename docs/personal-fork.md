@@ -243,8 +243,12 @@ The `long_breaks_enabled` setting defaults to `true`, including for older config
 
 - `safeeyes/model.py` omits the long-break queue when the setting is off, reusing the existing short-only scheduling behavior.
 - `safeeyes/ui/settings_dialog.py` and `safeeyes/glade/settings_dialog.glade` expose the switch through the existing Apply, OK, Cancel, and Reset workflow.
-- `safeeyes/core.py` and `safeeyes/plugins/trayicon/plugin.py` prevent manual requests for unavailable break types and disable their menu entries.
+- `safeeyes/core.py` and `safeeyes/plugins/trayicon/plugin.py` prevent manual requests for unavailable break types when long breaks are disabled.
 - Regression tests in `safeeyes/tests/test_model.py` and `safeeyes/tests/test_core.py` cover disabling and restoring long breaks and manual requests while disabled.
+
+### One-click manual breaks
+
+**Take a break now** in the tray menu starts a short break without opening a submenu. If only long breaks are available, it starts a long break. Middle-click remains a short-break shortcut. The preparation overlay still starts the pending exercise.
 
 ### Persistent break preparation overlay
 

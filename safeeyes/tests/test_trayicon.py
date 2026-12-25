@@ -2,11 +2,11 @@ import gettext
 from unittest import mock
 
 from safeeyes.context import API, Context
-from safeeyes.model import State
+from safeeyes.model import BreakType, State
 from safeeyes.plugins.trayicon import plugin
 
 
-def test_prepare_break_menu_action(monkeypatch):
+def make_tray(monkeypatch):
     api = mock.Mock(spec=API)
     api.has_breaks.return_value = True
     context = Context(api, gettext.NullTranslations(), "0.0.0", {})
@@ -23,6 +23,39 @@ def test_prepare_break_menu_action(monkeypatch):
             "disable_options": [{"time": 30, "unit": "minute"}],
         },
     )
+    return tray, context, api
+
+
+def test_take_break_menu_action(monkeypatch):
+    tray, _, api = make_tray(monkeypatch)
+    available = {BreakType.SHORT_BREAK, BreakType.LONG_BREAK}
+    api.has_breaks.side_effect = lambda kind=None: (
+        bool(available) if kind is None else kind in available
+    )
+
+    def take_break_item():
+        return next(
+            item for item in tray.get_items() if item.get("label") == "Take a break now"
+        )
+
+    item = take_break_item()
+    assert item["enabled"]
+    assert "children" not in item
+    assert "children-display" not in item
+    item["callback"]()
+    api.take_break.assert_called_once_with(BreakType.SHORT_BREAK)
+
+    api.take_break.reset_mock()
+    available.remove(BreakType.SHORT_BREAK)
+    take_break_item()["callback"]()
+    api.take_break.assert_called_once_with(BreakType.LONG_BREAK)
+
+    available.clear()
+    assert not take_break_item()["enabled"]
+
+
+def test_prepare_break_menu_action(monkeypatch):
+    tray, context, api = make_tray(monkeypatch)
     items = tray.get_items()
     prepare_item = next(
         item for item in items if item.get("label") == "Prepare for a break now"
